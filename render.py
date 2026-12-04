@@ -5,6 +5,7 @@ import json
 from math import hypot, sin
 from pathlib import Path
 import random
+from typing import NamedTuple
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -21,6 +22,30 @@ TEAL = "#244e50"
 SEA = "#c6d7cb"
 GOLD = "#f0bc68"
 LIGHT = "#fff2d7"
+INDIA_CHART_TOP = 419
+BRIEF_ROW_TOPS = (793, 892)
+BRIEF_HEAD_OFFSET = 16
+BRIEF_HEAD_SIZE = 20.5
+BRIEF_HEAD_STEP = 22.5
+BRIEF_SEPARATOR = 884
+BOTTOM_RULE = 981
+
+
+class Bounds(NamedTuple):
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @classmethod
+    def union(cls, boxes):
+        return cls(min(box.left for box in boxes), min(box.top for box in boxes),
+                   max(box.right for box in boxes), max(box.bottom for box in boxes))
+
+    def inside(self, region, name):
+        if (self.left < region.left or self.top < region.top
+                or self.right > region.right or self.bottom > region.bottom):
+            raise ValueError(f"{name} bounds {tuple(self)} exceed {tuple(region)}")
 
 
 @lru_cache(maxsize=None)
@@ -40,6 +65,7 @@ class Sheet:
     def __init__(self, width, height, color):
         self.image = Image.new("RGB", (width * SCALE, height * SCALE), color)
         self.draw = ImageDraw.Draw(self.image)
+        self.gaps = {}
 
     def rect(self, x, y, w, h, color):
         self.draw.rectangle((round(x*SCALE), round(y*SCALE),
@@ -74,19 +100,36 @@ class Sheet:
     def text(self, x, y, words, size, kind="sans", color=INK, *,
              anchor="lt", weight=650, limit=None):
         font = face(kind, size, weight)
-        if limit is not None and font.getlength(words)/SCALE > limit:
+        position = round(x*SCALE), round(y*SCALE)
+        bounds = Bounds(*(v/SCALE for v in self.draw.textbbox(
+            position, words, font=font, anchor=anchor
+        )))
+        if limit is not None and bounds.right - bounds.left > limit:
             raise ValueError(f"{words!r} exceeds its {limit}px column at size {size}")
-        self.draw.text((round(x*SCALE), round(y*SCALE)), words, fill=color, font=font, anchor=anchor)
+        self.draw.text(position, words, fill=color, font=font, anchor=anchor)
+        return bounds
 
     def lines(self, x, y, lines, size, step, kind="sans", color=INK, *, weight=650, limit=None):
-        for i, words in enumerate(lines):
+        return [
             self.text(x, y+i*step, words, size, kind, color, weight=weight, limit=limit)
+            for i, words in enumerate(lines)
+        ]
+
+    def gap(self, name, before, after, minimum):
+        measured = after - before
+        if measured < minimum:
+            raise ValueError(f"{name} gap {measured:g}px, needs at least {minimum:g}px")
+        self.gaps[name] = measured
+
+    def check_leading(self, name, lines, minimum):
+        for first, second in zip(lines, lines[1:]):
+            self.gap(name, first.bottom, second.top, minimum)
 
 
 def label(sheet, number, words, x, y):
     sheet.round_rect(x, y, 21, 20, 3, CARMINE if number == 1 else INK)
     sheet.text(x+10.5, y+10.5, str(number), 17, "bold", LIGHT, anchor="mm")
-    sheet.text(x+28, y+3, words, 16, "bold", CARMINE if number == 1 else INK)
+    return sheet.text(x+28, y+3, words, 16, "bold", CARMINE if number == 1 else INK)
 
 
 def arrow(sheet, a, b, color, width=2, head=6):
@@ -176,50 +219,72 @@ def kyiv_scene():
 
 
 def climate_panel():
-    art = Sheet(307,75,"#204e55")
+    art = Sheet(307,71,"#204e55")
     for index, color in enumerate(("#2f656b","#407b78","#609286","#86aa91")):
         base = 49 + index*7
         wave = [(x,base+4*sin(x/21+index*.6)) for x in range(0,309,3)]
-        art.poly(wave + [(307,75),(0,75)], color)
-    art.text(12,9,"NEAR 100%",29,"bold",LIGHT)
-    art.text(12,41,"Chance of persisting",15,"bold",LIGHT)
+        art.poly(wave + [(307,71),(0,71)], color)
+    probability = art.text(12,9,"NEAR 100%",29,"bold",LIGHT)
+    caption = art.text(12,41,"Chance of persisting",15,"bold",LIGHT)
+    art.gap("WMO probability to caption", probability.bottom, caption.top, 8)
     art.line([(170,37),(290,37)], GOLD, 4)
     for i, month in enumerate(("DEC","JAN","FEB","MAR")):
         x = 170 + i*40
         art.ellipse(x,37,4.6,4.6,GOLD)
-        art.text(x,18,month,15,"bold",LIGHT,anchor="mt")
-    art.text(287,49,"MARCH 2027",14,"bold",LIGHT,anchor="rt")
+        box = art.text(x,18,month,15,"bold",LIGHT,anchor="mt")
+        box.inside(Bounds(probability.right + 8, 0, 304, 31), f"WMO month {month}")
+    year = art.text(287,49,"MARCH 2027",14,"bold",LIGHT,anchor="rt")
+    art.gap("WMO markers to year", 37 + 4.6, year.top, 5)
     return art
 
 
 def india_panel():
-    art = Sheet(307,76,"#ecdfca")
-    for y, value, caption, ink in ((9,543,"ELECTED NOW",TEAL),(40,850,"BILL CEILING",CARMINE)):
-        art.text(10,y,str(value),26,"bold",ink)
-        art.text(58,y+7,caption,13,"bold",INK)
-        art.rect(143,y+8,149,10,"#d6c8ae")
-        art.rect(143,y+8,149*value/850,10,ink)
+    height = 64
+    bar_left = 143
+    art = Sheet(307,height,"#ecdfca")
+    rows = []
+    for y, value, caption, ink in ((8,543,"ELECTED NOW",TEAL),(36,850,"BILL CEILING",CARMINE)):
+        count = art.text(10,y,str(value),26,"bold",ink)
+        descriptor = art.text(58,y+7,caption,13,"bold",INK)
+        art.gap(f"India {value} to caption", count.right, descriptor.left, 7)
+        art.gap(f"India {value} caption to bar", descriptor.right, bar_left, 8)
+        art.rect(bar_left,y+8,149,10,"#d6c8ae")
+        art.rect(bar_left,y+8,149*value/850,10,ink)
+        rows.append(Bounds.union((count, descriptor, Bounds(bar_left,y+8,292,y+18))))
+    art.gap("India chart rows", rows[0].bottom, rows[1].top, 8)
+    art.gap("India chart bottom", rows[1].bottom, height, 8)
     return art
 
 
 def lead(page):
     label(page,1,"KYIV / UKRAINE",32,116)
-    page.lines(32,147,("Russian drone hits","Kyiv shopping mall"),64,57,
-               "serif",weight=750,limit=620)
-    page.text(33,274,"Metro beneath it shut, then reopened",28,"bold",TEAL,limit=618)
-    page.place(kyiv_scene(),32,304)
+    title = page.lines(32,147,("Russian drone hits","Kyiv shopping mall"),64,57,
+                       "serif",weight=750,limit=620)
+    deck = page.text(33,273,"Metro beneath it shut, then reopened",28,"bold",TEAL,limit=618)
+    page.check_leading("Kyiv headline leading", title, 5)
+    page.gap("Kyiv headline to deck", Bounds.union(title).bottom, deck.top, 5)
+    scene_top = 308
+    page.gap("Kyiv deck to cutaway", deck.bottom, scene_top, 8)
+    page.place(kyiv_scene(),32,scene_top)
 
     page.rect(666,116,1,367,RULE)
     label(page,2,"PACIFIC / WMO FORECAST",685,116)
-    page.text(685,147,"Record El Niño",43,"serif",weight=730,limit=307)
-    page.text(685,192,"WMO expects it through March 2027",18,"bold",limit=307)
-    page.place(climate_panel(),685,215)
+    forecast = page.text(685,147,"Record El Niño",43,"serif",weight=730,limit=307)
+    forecast_deck = page.text(685,192,"WMO expects it through March 2027",18,"bold",limit=307)
+    page.gap("WMO headline to deck", forecast.bottom, forecast_deck.top, 8)
+    climate_top = 219
+    page.gap("WMO deck to chart", forecast_deck.bottom, climate_top, 8)
+    page.place(climate_panel(),685,climate_top)
     page.rect(685,301,307,1,RULE)
 
     label(page,3,"INDIA / UPPER HOUSE",685,312)
-    page.lines(685,342,("India backs a","bigger lower house"),35,32,
-               "serif",weight=720,limit=307)
-    page.place(india_panel(),685,407)
+    india = page.lines(685,342,("India backs a","bigger lower house"),35,32,
+                       "serif",weight=720)
+    india_box = Bounds.union(india)
+    india_box.inside(Bounds(684,338,990,496), "India headline")
+    page.gap("India headline to chart", india_box.bottom, INDIA_CHART_TOP, 8)
+    page.check_leading("India headline leading", india, 4)
+    page.place(india_panel(),685,INDIA_CHART_TOP)
 
 
 def gaza_panel():
@@ -263,8 +328,10 @@ def copper_panel(data):
     inset.ellipse(x,y,6,6,LIGHT)
     inset.ellipse(x,y,4,4,CARMINE)
     inset.text(x+10,y-13,"VICUÑA",14,"bold",INK)
-    inset.text(9,55,"CHILE",13,"bold",INK)
-    inset.line([(37,61),(54,61)], "#826d54", 1)
+    chile = inset.text(9,55,"CHILE",13,"bold",INK)
+    leader_start = 43
+    inset.gap("Chile label to leader", chile.right, leader_start, 4)
+    inset.line([(leader_start,61),(54,61)], "#826d54", 1)
     inset.text(172,55,"ARGENTINA",13,"bold",INK,anchor="rt")
     art.place(inset,0,0)
     art.rect(0,77,182,27,"#885a42")
@@ -274,14 +341,18 @@ def copper_panel(data):
 
 def claims_panel():
     art = Sheet(182,104,"#e8e2d0")
+    grid_bottom = 81
     for x in (63,90,117,144,171):
-        art.line([(x,8),(x,95)], "#c7c1ac", .8)
+        art.line([(x,8),(x,grid_bottom)], "#c7c1ac", .8)
     for y, claims, note, color in ((12,191,"REVISED", "#717d6b"),(55,181,"ADVANCE",TEAL)):
-        art.text(9,y,f"{claims}k",25,"bold",INK)
-        art.text(9,y+25,note,11,"bold",SOFT)
+        count = art.text(9,y,f"{claims}k",25,"bold",INK)
+        status = art.text(9,y+25,note,11,"bold",SOFT)
+        art.gap(f"Claims {claims}k to status", count.bottom, status.top, 4)
+        art.gap(f"Claims {claims}k labels to bars", max(count.right,status.right), 63, 6)
         art.rect(63,y+9,claims/200*108,15,color)
-    art.text(63,86,"0",12,"bold",SOFT,anchor="mt")
-    art.text(171,86,"200k",12,"bold",SOFT,anchor="rt")
+    axis_labels = (art.text(63,86,"0",12,"bold",SOFT,anchor="mt"),
+                   art.text(171,86,"200k",12,"bold",SOFT,anchor="rt"))
+    art.gap("Claims grid to axis labels", grid_bottom, Bounds.union(axis_labels).top, 4)
     return art
 
 
@@ -300,17 +371,23 @@ def ethiopia_panel():
 
 
 def quake_panel(data):
-    art = Sheet(182,104,"#c6dbd0")
-    inset = Sheet(182,104,"#bed2c6")
-    project = project_map(data,"Australia",(145.5,-23.3,152.6,-18.3),inset,"#90aa91")
+    sea = "#bed2c6"
+    art = Sheet(182,104,sea)
+    project = project_map(data,"Australia",(145.5,-23.3,152.6,-18.3),art,"#90aa91")
     x,y = project(149.35,-20.64)
     for radius in (10,19,28,37):
-        inset.ellipse(x,y,radius,radius*.78,outline="#588a85",width=1.2)
-    inset.ellipse(x,y,4,4,CARMINE)
-    inset.text(104,10,"5.3",38,"bold",TEAL)
-    inset.text(105,48,"MAGNITUDE",14,"bold",TEAL)
-    inset.text(12,83,"QUEENSLAND",13,"bold",INK)
-    art.place(inset,0,0)
+        art.ellipse(x,y,radius,radius*.78,outline="#588a85",width=1.2)
+    art.ellipse(x,y,4,4,CARMINE)
+    # Reserve open water for the annotation while leaving the epicenter visible.
+    label_area = Bounds(106,5,178,62)
+    art.gap("Queensland marker to label area", x+4, label_area.left, 3)
+    art.rect(label_area.left,label_area.top,label_area.right-label_area.left,
+             label_area.bottom-label_area.top,sea)
+    magnitude = art.text(173,8,"5.3",38,"bold",TEAL,anchor="rt")
+    caption = art.text(173,43,"MAGNITUDE",13,"bold",TEAL,anchor="rt")
+    Bounds.union((magnitude, caption)).inside(Bounds(109,8,175,58), "Queensland annotation")
+    art.gap("Queensland magnitude to caption", magnitude.bottom, caption.top, 6)
+    art.text(12,83,"QUEENSLAND",13,"bold",INK)
     return art
 
 
@@ -328,15 +405,28 @@ def cards(page, data):
         ("QUEENSLAND", quake_panel(data), ("Quake shakes","Mackay coast"),
          ("Geoscience Australia","records offshore tremor.")),
     )
+    columns = [round(32+i*194.5) for i in range(len(stories))]
+    art_top, art_bottom = 540, 644
     for i,(place, art, headline, deck) in enumerate(stories):
-        x = 32+i*194.5
-        x = round(x)
+        x = columns[i]
         if i:
             page.rect(x-6,510,1,232,RULE)
-        label(page,i+4,place,x,511)
-        page.place(art,x,540)
-        page.lines(x,654,headline,27,27,"serif",weight=730,limit=182)
-        page.lines(x,711,deck,17,18,"sans",limit=182)
+        kicker = label(page,i+4,place,x,511)
+        page.place(art,x,art_top)
+        title_lines = page.lines(x,654,headline,27,28,"serif",weight=730,limit=182)
+        deck_lines = page.lines(x,715,deck,17,18,"sans",limit=182)
+        title_box, deck_box = Bounds.union(title_lines), Bounds.union(deck_lines)
+        text_box = Bounds.union((kicker, title_box, deck_box))
+        right_edge = columns[i+1]-6 if i+1 < len(columns) else 992
+        page.gap(f"{place} label to art", kicker.bottom, art_top, 8)
+        page.gap(f"{place} art to headline", art_bottom, title_box.top, 8)
+        page.check_leading(f"{place} headline leading", title_lines, 2)
+        page.gap(f"{place} headline to deck", title_box.bottom, deck_box.top, 6)
+        page.check_leading(f"{place} deck leading", deck_lines, 2)
+        page.gap(f"{place} deck to section rule", deck_box.bottom, 757, 7)
+        if i:
+            page.gap(f"{place} left intercard rule to type", x-5, text_box.left, 4)
+        page.gap(f"{place} type to right edge", text_box.right, right_edge, 6)
 
 
 def locator(data):
@@ -369,7 +459,7 @@ def locator(data):
 def bottom(page, data):
     page.rect(32,757,960,2,INK)
     page.text(32,769,"STORY LOCATOR",19,"bold",INK)
-    page.text(320,769,"AROUND THE WORLD",19,"bold",CARMINE)
+    heading = page.text(320,769,"AROUND THE WORLD",19,"bold",CARMINE)
     page.place(locator(data),32,796)
     page.text(32,957,"Map numbers match story labels",14,"sans",SOFT)
     page.rect(308,770,1,201,RULE)
@@ -384,20 +474,39 @@ def bottom(page, data):
         ("U.S. / SPACE", ("Amazon orders","120 Blue Origin","launches")),
         ("ARGENTINA / SPORT", ("Boca beats","Platense 3–0 in","Copa Argentina")),
     )
+    grid = []
     for i,(category, deck) in enumerate(briefs):
         row, column = divmod(i,4)
-        x,y = 320+column*170, 799+row*85
+        x,y = 320+column*170, BRIEF_ROW_TOPS[row]
         if column:
-            page.rect(x-7,y,1,72,RULE)
-        page.text(x,y,category,13,"bold",CARMINE,limit=162)
-        page.lines(x,y+18,deck,22,20,"serif",weight=670,limit=162)
-    page.rect(320,877,672,1,RULE)
-    page.rect(32,981,960,2,INK)
+            end = BRIEF_SEPARATOR-5 if row == 0 else BOTTOM_RULE-9
+            page.rect(x-7,y,1,end-y,RULE)
+        kicker = page.text(x,y,category,13,"bold",CARMINE,limit=162)
+        title = page.lines(x,y+BRIEF_HEAD_OFFSET,deck,BRIEF_HEAD_SIZE,BRIEF_HEAD_STEP,
+                           "serif",weight=670,limit=162)
+        grid.append((category, kicker, title, Bounds.union([kicker, *title])))
+
+    first = Bounds.union([box for _, _, _, box in grid[:4]])
+    second = Bounds.union([box for _, _, _, box in grid[4:]])
+    page.gap("Brief heading to first row", heading.bottom, first.top, 8)
+    page.gap("Brief first row to separator", first.bottom, BRIEF_SEPARATOR, 8)
+    page.gap("Brief separator to second row label", BRIEF_SEPARATOR+1, second.top, 7)
+    page.gap("Brief second row to bottom rule", second.bottom, BOTTOM_RULE, 8)
+    for i,(category,kicker,title,box) in enumerate(grid):
+        column = i % 4
+        x = 320 + column*170
+        page.gap(f"{category} left rule to type", 309 if not column else x-6, box.left, 4)
+        page.gap(f"{category} type to right rule", box.right, x+163 if column < 3 else 992, 5)
+        page.gap(f"{category} label to headline", kicker.bottom, title[0].top, 5)
+        page.check_leading(f"{category} headline leading", title, 2)
+
+    page.rect(320,BRIEF_SEPARATOR,672,1,RULE)
+    page.rect(32,BOTTOM_RULE,960,2,INK)
     page.text(32,992,"THURSDAY 3 DECEMBER 2026",15,"bold",SOFT)
     page.text(992,992,"REPORTING THROUGH 23:59 UTC",15,"bold",SOFT,anchor="rt")
 
 
-def make_page():
+def make_page(gaps=None):
     data = json.loads((ASSETS / "map.json").read_text(encoding="ascii"))
     page = Sheet(1024,1024,PAPER)
     rng = random.Random(20261203)
@@ -408,14 +517,23 @@ def make_page():
     lead(page)
     cards(page,data)
     bottom(page,data)
+    if gaps is not None:
+        gaps.update(page.gaps)
     return page.image.resize((1024,1024),Image.Resampling.LANCZOS)
 
 
 def main():
-    page = make_page()
+    gaps = {}
+    page = make_page(gaps)
     page.save(ASSETS / "entry.png", format="PNG", optimize=True)
     proof = page.resize((300,300),Image.Resampling.LANCZOS)
     proof.save(ROOT / "proof" / "edition-300.png", format="PNG", optimize=True)
+    for name in (
+        "Kyiv deck to cutaway", "WMO deck to chart", "India headline to chart",
+        "Brief first row to separator", "Brief separator to second row label",
+        "Brief second row to bottom rule",
+    ):
+        print(f"{name}: {gaps[name]:g}px")
 
 
 if __name__ == "__main__":

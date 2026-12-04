@@ -6,7 +6,9 @@
 
 The final edition covers reporting available through **23:59 UTC on 3 December 2026**. The Kyiv cutaway shows why the strike on the Oasis shopping centre disrupted metro service. Seven numbered locations connect the smaller locator to the front-page reports.
 
-[Full edition](assets/entry.png) · [300-pixel proof](proof/edition-300.png) · [Reporting and fact decisions](SOURCES.md) · [Verification log](proof/verification.txt)
+This local layout correction retains the original date, reporting and 16 stories. It restores the clearance below the India headline and around the brief grid rules and opens space around several chart labels.
+
+[Corrected full edition](assets/entry.png) · [Corrected 300-pixel proof](proof/edition-300.png) · [Reporting and fact decisions](SOURCES.md) · [Verification log](proof/verification.txt)
 
 ## Run the entry
 
@@ -25,12 +27,15 @@ py -3.13 -P -s E:/path/to/late-edition/main.py
 
 ## Rebuild and verify
 
-The original layout, cutaway, map composition, and diagrams are in [render.py](render.py). With Pillow 12.3.0 and the bundled typefaces and map data, these commands rebuild the PNG and its thumbnail and run the local verifier. The verifier takes the official Windows embeddable Python 3.13 ZIP and uses two isolated source, working and output directories. Both direct launches use `-P -s` and a temporary interpreter startup audit hook that blocks sockets and child processes. The verifier checks the PNG structure, loads every pixel, and compares both files to the included PNG.
+The layout, cutaway, map composition, and diagrams are in [render.py](render.py). With Pillow 12.3.0 and the bundled typefaces and map data, these commands rebuild the PNG, test the original collision geometry, and run the local verifier. During each render, Pillow measures the glyph bounds using the drawing font and anchor at 2× scale. The renderer checks the India headline’s full bounds and chart clearance, both brief rows and their rules, and other adjusted labels and panels.
 
 ```powershell
 python -I -B render.py
-python -I -B proof/verify.py path/to/python-3.13.12-embed-amd64.zip
+python -I -B proof/layout_checks.py
+python -I -B -X utf8 proof/verify.py path/to/python-3.13.12-embed-amd64.zip
 ```
+
+The runtime ZIP is a local verification dependency. The verifier stages it temporarily and uses two isolated source, working and output directories. Both direct launches use `-P -s` and a temporary interpreter startup audit hook that blocks sockets and child processes. The verifier checks the PNG structure, loads every pixel, and compares both files to the included PNG.
 
 The compact map is derived from the public-domain Natural Earth 1:110m land and country layers at v5.1.2. The data can be refreshed with `python -I -B prepare_map.py`, which requires public network reads. Rendering uses the included snapshot. [Natural Earth terms of use](https://www.naturalearthdata.com/about/terms-of-use/) · [Versioned source layers](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson)
 
