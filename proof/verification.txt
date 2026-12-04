@@ -1,0 +1,19 @@
+Python 3.13.12 | independent source copies and empty working directories
+Child environment omits PYTHONPATH and user site packages are disabled.
+Audited offline run 1
+Network control passed: socket creation blocked
+Entry made no blocked audit calls
+1024 x 1024 RGB PNG, 73570 bytes, 1.73 s
+SHA-256 35cdc4005ad415b847b296fe12efc7d221255732c82157325b846a34d2241da7
+Audited offline run 2
+Network control passed: socket creation blocked
+Entry made no blocked audit calls
+1024 x 1024 RGB PNG, 73570 bytes, 1.66 s
+SHA-256 35cdc4005ad415b847b296fe12efc7d221255732c82157325b846a34d2241da7
+Direct -P -s run 1
+1024 x 1024 RGB PNG, 73570 bytes, 1.66 s
+SHA-256 35cdc4005ad415b847b296fe12efc7d221255732c82157325b846a34d2241da7
+Direct -P -s run 2
+1024 x 1024 RGB PNG, 73570 bytes, 1.66 s
+SHA-256 35cdc4005ad415b847b296fe12efc7d221255732c82157325b846a34d2241da7
+PASS: two audited runs, two direct runs and the delivered file are byte-identical.

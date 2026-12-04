@@ -1,2 +1,0 @@
-Pillow==12.3.0
-aggdraw==1.4.1
