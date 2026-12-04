@@ -19,11 +19,16 @@ RUNTIME_FILES = (
     "vcruntime140.dll", "vcruntime140_1.dll", "_socket.pyd", "select.pyd",
 )
 AUDIT_BOOTSTRAP = """
+from pathlib import Path
 import socket
 import sys
 
 if sys.version_info[:2] != (3, 13) or not sys.flags.safe_path or not sys.flags.no_user_site:
     raise RuntimeError("Expected Python 3.13 safe-path and disabled user site")
+
+entry = Path(sys.argv[0]).resolve()
+if str(entry.parent) in sys.path or str(Path.cwd()) in sys.path:
+    raise RuntimeError("Unexpected source or working directory on the startup path")
 
 denials = []
 
@@ -98,22 +103,36 @@ def clean_run(python, sandbox, environment):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("python_archive", type=Path, help="Official Python 3.13 Windows embeddable ZIP")
+    parser.add_argument("python_archive", nargs="?", type=Path,
+                        help="Official Python 3.13 Windows embeddable ZIP")
+    parser.add_argument("--python", type=Path, help="Existing local Python 3.13 executable")
     args = parser.parse_args()
+    if (args.python_archive is None) == (args.python is None):
+        parser.error("supply an embeddable ZIP or --python")
     if os.name != "nt":
-        raise SystemExit("This verifier stages the Windows embeddable runtime.")
-    archive = args.python_archive.resolve()
+        raise SystemExit("This verifier uses a Windows Python runtime.")
     environment = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
     staging = ROOT / f".verify-{uuid4().hex}"
     staging.mkdir()
     try:
-        python = prepare_python(archive, staging / "runtime")
-        version = run([str(python), "--version"], env=environment,
+        if args.python is not None:
+            python = args.python.resolve()
+            startup = staging / "audit"
+            startup.mkdir()
+            (startup / "sitecustomize.py").write_text(AUDIT_BOOTSTRAP, encoding="ascii")
+            environment["PYTHONPATH"] = str(startup)
+            environment["PYTHONDONTWRITEBYTECODE"] = "1"
+            runtime_note = "Installed local runtime. PYTHONPATH points only to the temporary audit bootstrap."
+        else:
+            archive = args.python_archive.resolve()
+            python = prepare_python(archive, staging / "runtime")
+            runtime_note = f"Embeddable runtime archive SHA-256 {sha256(archive.read_bytes()).hexdigest()}"
+        version = run([str(python), "-I", "-S", "--version"], env=environment,
                       capture_output=True, text=True, check=True, cwd=staging).stdout.strip()
         print(f"{version} on Windows")
-        print(f"Runtime archive SHA-256 {sha256(archive.read_bytes()).hexdigest()}")
+        print(runtime_note)
         print("Launch: python3 -P -s <absolute-path-to-source>/main.py")
-        print("Independent source, empty cwd and output directories. Child environment omits PYTHONPATH.")
+        print("Independent source, empty cwd and output directories. User site disabled.")
         print("MAKEFUN_OUTPUT_DIR supplies the writable local target for each run.")
         delivered = (ROOT / "assets" / "entry.png").read_bytes()
         for i in (1, 2):

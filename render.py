@@ -13,6 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
 SCALE = 2
+PAGE_WIDTH = 1024
+PROOF_WIDTH = 300
 PAPER = "#f4eddd"
 INK = "#222d2e"
 SOFT = "#59615a"
@@ -22,6 +24,9 @@ TEAL = "#244e50"
 SEA = "#c6d7cb"
 GOLD = "#f0bc68"
 LIGHT = "#fff2d7"
+MASTHEAD_BLOCK_LEFT = 628
+MASTHEAD_DATE_SIZE = 44
+MASTHEAD_SECONDARY_TOP = 73
 INDIA_CHART_TOP = 419
 BRIEF_ROW_TOPS = (793, 892)
 BRIEF_HEAD_OFFSET = 16
@@ -143,12 +148,41 @@ def arrow(sheet, a, b, color, width=2, head=6):
 
 
 def masthead(page):
-    page.rect(32, 20, 960, 2, INK)
-    page.text(32, 26, "World Dispatch", 72, "serif", INK, weight=720, limit=650)
-    page.text(991, 37, "THURSDAY  •  3 DECEMBER 2026", 24, "bold", INK, anchor="rt")
-    page.text(991, 66, "FULL-DAY EDITION", 19, "bold", CARMINE, anchor="rt")
-    page.rect(32, 100, 960, 2, INK)
-    page.rect(32, 104, 960, 1, RULE)
+    top_rule, bottom_rule, fine_rule = 20, 100, 104
+    block = Bounds(MASTHEAD_BLOCK_LEFT, 26, 992, 94)
+    accent_width = 2
+    text_left = block.left + 19
+    thumbnail_size = MASTHEAD_DATE_SIZE * PROOF_WIDTH / PAGE_WIDTH
+    if thumbnail_size < 11:
+        raise ValueError(f"Masthead date is {thumbnail_size:.2f}px at proof size, needs at least 11px")
+
+    page.rect(32, top_rule, 960, 2, INK)
+    page.rect(block.left, block.top, block.right-block.left, block.bottom-block.top, "#eee2d1")
+    page.rect(block.left, block.top, accent_width, block.bottom-block.top, "#a06b55")
+    title = page.text(32, 26, "World Dispatch", 72, "serif", INK, weight=720, limit=650)
+    date = page.text(text_left, 33, "3 DECEMBER 2026", MASTHEAD_DATE_SIZE, "bold", INK)
+    secondary = page.text(text_left, MASTHEAD_SECONDARY_TOP, "THURSDAY  •  FULL-DAY EDITION",
+                          18, "bold", CARMINE)
+
+    page.gap("Masthead title to date block", title.right, block.left, 24)
+    page.gap("Masthead title below top rule", top_rule+2, title.top, 4)
+    page.gap("Masthead title above lower rule", title.bottom, bottom_rule, 4)
+    title.inside(Bounds(30, top_rule+2, block.left, bottom_rule), "Masthead title")
+    page.gap("Masthead block below top rule", top_rule+2, block.top, 4)
+    page.gap("Masthead block above lower rule", block.bottom, bottom_rule, 6)
+    page.gap("Masthead lower rule to fine rule", bottom_rule+2, fine_rule, 2)
+    page.gap("Masthead date to secondary row", date.bottom, secondary.top, 7)
+    page.gap("Masthead date block top padding", block.top, date.top, 6)
+    page.gap("Masthead date block right padding", date.right, block.right, 18)
+    page.gap("Masthead secondary bottom padding", secondary.bottom, block.bottom, 7)
+    page.gap("Masthead type to left accent", block.left+accent_width,
+             min(date.left, secondary.left), 15)
+    inner = Bounds(block.left+16, block.top+6, block.right-18, block.bottom-7)
+    date.inside(inner, "Masthead date")
+    secondary.inside(inner, "Masthead secondary row")
+
+    page.rect(32, bottom_rule, 960, 2, INK)
+    page.rect(32, fine_rule, 960, 1, RULE)
 
 
 def kyiv_scene():
@@ -507,7 +541,7 @@ def bottom(page, data):
 
 def make_page(gaps=None):
     data = json.loads((ASSETS / "map.json").read_text(encoding="ascii"))
-    page = Sheet(1024,1024,PAPER)
+    page = Sheet(PAGE_WIDTH,PAGE_WIDTH,PAPER)
     rng = random.Random(20261203)
     for _ in range(7600):
         x,y = rng.randrange(24,1000),rng.randrange(17,1008)
@@ -518,16 +552,22 @@ def make_page(gaps=None):
     bottom(page,data)
     if gaps is not None:
         gaps.update(page.gaps)
-    return page.image.resize((1024,1024),Image.Resampling.LANCZOS)
+    return page.image.resize((PAGE_WIDTH,PAGE_WIDTH),Image.Resampling.LANCZOS)
 
 
 def main():
     gaps = {}
     page = make_page(gaps)
     page.save(ASSETS / "entry.png", format="PNG", optimize=True)
-    proof = page.resize((300,300),Image.Resampling.LANCZOS)
+    proof = page.resize((PROOF_WIDTH,PROOF_WIDTH),Image.Resampling.LANCZOS)
     proof.save(ROOT / "proof" / "edition-300.png", format="PNG", optimize=True)
+    print(f"Masthead date font: {MASTHEAD_DATE_SIZE}px at {PAGE_WIDTH}px, "
+          f"{MASTHEAD_DATE_SIZE * PROOF_WIDTH / PAGE_WIDTH:.2f}px nominal at {PROOF_WIDTH}px")
     for name in (
+        "Masthead title to date block", "Masthead title below top rule",
+        "Masthead title above lower rule", "Masthead block above lower rule",
+        "Masthead date to secondary row", "Masthead date block right padding",
+        "Masthead secondary bottom padding",
         "Kyiv deck to cutaway", "WMO deck to chart", "India headline to chart",
         "Brief first row to separator", "Brief separator to second row label",
         "Brief second row to bottom rule",

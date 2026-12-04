@@ -6,9 +6,9 @@
 
 The full-day edition has an editorial cutoff of **23:59 UTC on 3 December 2026**. The Kyiv cutaway shows why the strike on the Oasis shopping centre disrupted metro service. Seven numbered locations connect the smaller locator to the front-page reports.
 
-This local revision updates the edition subtitle and removes the repeated cutoff from the footer. It carries forward the spacing around the India headline, the brief grid rules and the chart labels.
+The masthead gives **3 DECEMBER 2026** its own paper-tinted block in 44 px bold Barlow Semi Condensed, equivalent to 12.89 nominal pixels at 300 px. **THURSDAY · FULL-DAY EDITION** is the secondary line. The measured date bounds leave 26.5 px of padding on the right and 8 px above the secondary line.
 
-[Corrected full edition](assets/entry.png) · [Corrected 300-pixel proof](proof/edition-300.png) · [Reporting and fact decisions](SOURCES.md) · [Verification log](proof/verification.txt)
+[Full edition](assets/entry.png) · [300-pixel proof](proof/edition-300.png) · [Reporting and fact decisions](SOURCES.md) · [Verification log](proof/verification.txt)
 
 ## Run the entry
 
@@ -22,20 +22,20 @@ For a local run from an empty working directory, set `MAKEFUN_OUTPUT_DIR` to an 
 
 ```powershell
 $env:MAKEFUN_OUTPUT_DIR = 'E:/path/to/output'
-py -3.13 -P -s E:/path/to/late-edition/main.py
+py -3.13 -P -s E:/path/to/late-date-emphasis/main.py
 ```
 
 ## Rebuild and verify
 
-The layout, cutaway, map composition, and diagrams are in [render.py](render.py). With Pillow 12.3.0 and the bundled typefaces and map data, these commands rebuild the PNG, test the original collision geometry, and run the local verifier. During each render, Pillow measures the glyph bounds using the drawing font and anchor at 2× scale. The renderer checks the India headline’s full bounds and chart clearance, both brief rows and their rules, and other adjusted labels and panels.
+The layout, cutaway, map composition, and diagrams are in [render.py](render.py). With Pillow 12.3.0 and the bundled fonts and map data, these commands rebuild the PNG, exercise the layout guards, and run the Windows verifier. Each render measures glyph bounds at 2× scale with the drawing fonts and anchors. The masthead checks cover title clearance, date and secondary line fit, padding, and dividers. The India, brief-grid, and other body checks also run.
 
 ```powershell
 python -I -B render.py
 python -I -B proof/layout_checks.py
-python -I -B -X utf8 proof/verify.py path/to/python-3.13.12-embed-amd64.zip
+python -I -B -X utf8 proof/verify.py --python path/to/python3.13.exe
 ```
 
-The runtime ZIP is a local verification dependency. The verifier stages it temporarily and uses two isolated source, working and output directories. Both direct launches use `-P -s` and a temporary interpreter startup audit hook that blocks sockets and child processes. The verifier checks the PNG structure, loads every pixel, and compares both files to the included PNG.
+Verification used a locally installed Windows CPython 3.13.15. Both direct `-P -s` runs used separate source, working and output directories and a temporary startup hook that blocks sockets and child processes. Their fully decoded PNGs matched the included 1024 × 1024 RGB image byte for byte at **555,040 bytes**. The geometry checks passed, and decoded pixels below the masthead match the prior full-day edition at both sizes. [Measured results and SHA-256 hashes](proof/verification.txt)
 
 The compact map is derived from the public-domain Natural Earth 1:110m land and country layers at v5.1.2. The data can be refreshed with `python -I -B prepare_map.py`, which requires public network reads. Rendering uses the included snapshot. [Natural Earth terms of use](https://www.naturalearthdata.com/about/terms-of-use/) · [Versioned source layers](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson)
 
