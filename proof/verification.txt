@@ -1,0 +1,25 @@
+Python 3.13.12 on Windows
+Runtime archive SHA-256 76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0
+Launch: python3 -P -s <absolute-path-to-source>/main.py
+Independent source, empty cwd and output directories. Child environment omits PYTHONPATH.
+MAKEFUN_OUTPUT_DIR supplies the writable local target for each run.
+Run 1
+Offline audit active: socket creation blocked
+1024 × 1024 RGB PNG, 563,892 bytes
+SHA-256 46171e5d0dd3a4d598555b6997551b09613a0b6fc43c91e3cb8b41c74d997d07
+Run 2
+Offline audit active: socket creation blocked
+1024 × 1024 RGB PNG, 563,892 bytes
+SHA-256 46171e5d0dd3a4d598555b6997551b09613a0b6fc43c91e3cb8b41c74d997d07
+PASS: both fully decoded outputs and the included PNG are byte-identical.
+
+An independent renderer process reproduced assets/entry.png and proof/edition-300.png byte for byte.
+Renderer: Python 3.12.10, Pillow 12.3.0, FreeType 2.14.3, zlib 1.3.1.zlib-ng.
+proof/edition-300.png: 300 x 300, 120,802 bytes.
+Thumbnail SHA-256 ab26d31d2fd9748615286c11f0aba13d9ef5ea78fbf78bb06756f0f1a540cd32
+
+Visual checks: opened the full PNG and actual 300-pixel proof. The first proof exposed
+crowding between the El Nino probability and month labels and between the India values
+and captions. The revision separated them and anchored the Kyiv roof callout to the marked
+part of the schematic. Reopened both sizes. The date, lead, metro sequence and locator
+markers 1 and 3 remain recognizable in the thumbnail.
