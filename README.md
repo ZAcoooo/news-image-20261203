@@ -4,9 +4,9 @@
 [![rank](https://make.fun/badge/news-image-20261203/ZAcoooo/news-image-20261203/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard)
 [![reward](https://make.fun/badge/news-image-20261203/ZAcoooo/news-image-20261203/reward.svg)](https://make.fun/bounty/news-image-20261203)
 
-The final edition covers reporting available through **23:59 UTC on 3 December 2026**. The Kyiv cutaway shows why the strike on the Oasis shopping centre disrupted metro service. Seven numbered locations connect the smaller locator to the front-page reports.
+The full-day edition has an editorial cutoff of **23:59 UTC on 3 December 2026**. The Kyiv cutaway shows why the strike on the Oasis shopping centre disrupted metro service. Seven numbered locations connect the smaller locator to the front-page reports.
 
-This local layout correction retains the original date, reporting and 16 stories. It restores the clearance below the India headline and around the brief grid rules and opens space around several chart labels.
+This local revision updates the edition subtitle and removes the repeated cutoff from the footer. It carries forward the spacing around the India headline, the brief grid rules and the chart labels.
 
 [Corrected full edition](assets/entry.png) · [Corrected 300-pixel proof](proof/edition-300.png) · [Reporting and fact decisions](SOURCES.md) · [Verification log](proof/verification.txt)
 

@@ -1,4 +1,6 @@
-Glyph clearance at 1024 px (Pillow textbbox at 2x render scale)
+Full-day edition label revision
+
+Glyph clearance at 1024 px
 Kyiv deck to cutaway: 9.5px
 WMO deck to chart: 9.5px
 India headline to chart: 10px
@@ -6,7 +8,7 @@ Brief first row to separator: 10px
 Brief separator to second row label: 7px
 Brief second row to bottom rule: 8px
 
-Regression checks
+Geometry regression checks
 PASS: original geometry rejected. India headline to chart gap -2px, needs at least 8px
 PASS: original geometry rejected. Brief first row to separator gap -2px, needs at least 8px
 PASS: corrected geometry renders and clears 82 named gap checks.
@@ -19,16 +21,28 @@ Independent source, empty cwd and output directories. Child environment omits PY
 MAKEFUN_OUTPUT_DIR supplies the writable local target for each run.
 Run 1
 Offline audit active: socket creation blocked
-1024 × 1024 RGB PNG, 557,543 bytes
-SHA-256 ef3d59d464c33148a3d8b9330d751a24ce82d1e6e42b4393868171ee72b75255
+1024 × 1024 RGB PNG, 550,843 bytes
+SHA-256 9767fefed41538301cdb6a174f2354f4ddc674c6bf41bf0269e80ee4f91762b0
 Run 2
 Offline audit active: socket creation blocked
-1024 × 1024 RGB PNG, 557,543 bytes
-SHA-256 ef3d59d464c33148a3d8b9330d751a24ce82d1e6e42b4393868171ee72b75255
+1024 × 1024 RGB PNG, 550,843 bytes
+SHA-256 9767fefed41538301cdb6a174f2354f4ddc674c6bf41bf0269e80ee4f91762b0
 PASS: both fully decoded outputs and the included PNG are byte-identical.
 
-Visual review opened the corrected 1024px page, the 300px proof, and
-original-size crops of the India, middle-card and brief regions. The India
-descender is intact, the brief rules clear the text, and the chart labels
-stay clear of the plotted marks. The date, Kyiv headline, metro sequence
-and two numbered locator entries are visible at 300px.
+PNG hashes and decoded pixel comparison against late-layout-fix
+late-layout-fix/assets/entry.png | 557,543 bytes | SHA-256 ef3d59d464c33148a3d8b9330d751a24ce82d1e6e42b4393868171ee72b75255
+late-date-only/assets/entry.png | 550,843 bytes | SHA-256 9767fefed41538301cdb6a174f2354f4ddc674c6bf41bf0269e80ee4f91762b0
+1024px masthead subtitle changed-pixel bounds (777, 63, 993, 82)
+1024px right footer label changed-pixel bounds (797, 989, 994, 1005)
+late-layout-fix/proof/edition-300.png | 119,960 bytes | SHA-256 36dc8c7d23dd301a38e6c4be2021a4ee68636a5a3108881f8cf51484bab6dd58
+late-date-only/proof/edition-300.png | 118,774 bytes | SHA-256 cb1d15638edc2006cfbc96e1f16a60cc6dd1d83946022acb478845e8d99b792a
+300px masthead subtitle changed-pixel bounds (226, 17, 293, 26)
+300px right footer label changed-pixel bounds (232, 288, 293, 296)
+PASS: every decoded pixel outside the two label areas is identical at both sizes.
+PASS: the entrypoint, checks and licensed materials match the baseline bytes.
+
+Visual review opened the masthead and footer crops at native resolution and the
+300px proof. The masthead date and FULL-DAY EDITION read clearly. The right
+footer is clear, and the thumbnail retains the date, lead, and metro consequence.
+The Python runtime was restaged at .late-layout-runtime.zip in the clean workspace
+and matched the archive SHA-256 previously recorded for late-layout-fix.

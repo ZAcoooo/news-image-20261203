@@ -1,6 +1,6 @@
 # Reporting notes
 
-**Final edition, Thursday 3 December 2026, through 23:59 UTC.** Dates below are given at the available source precision. The edition includes developments occurring or first reported on 3 December in any time zone. Map markers identify the story locations at the scale of the illustration.
+**The editorial cutoff for the full-day edition is Thursday 3 December 2026 at 23:59 UTC.** Dates below are given at the available source precision. The edition includes developments occurring or first reported on 3 December in any time zone. Map markers identify the story locations at the scale of the illustration.
 
 ## Illustrated reports
 

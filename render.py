@@ -146,7 +146,7 @@ def masthead(page):
     page.rect(32, 20, 960, 2, INK)
     page.text(32, 26, "World Dispatch", 72, "serif", INK, weight=720, limit=650)
     page.text(991, 37, "THURSDAY  •  3 DECEMBER 2026", 24, "bold", INK, anchor="rt")
-    page.text(991, 66, "FINAL EDITION  /  23:59 UTC", 19, "bold", CARMINE, anchor="rt")
+    page.text(991, 66, "FULL-DAY EDITION", 19, "bold", CARMINE, anchor="rt")
     page.rect(32, 100, 960, 2, INK)
     page.rect(32, 104, 960, 1, RULE)
 
@@ -503,7 +503,6 @@ def bottom(page, data):
     page.rect(320,BRIEF_SEPARATOR,672,1,RULE)
     page.rect(32,BOTTOM_RULE,960,2,INK)
     page.text(32,992,"THURSDAY 3 DECEMBER 2026",15,"bold",SOFT)
-    page.text(992,992,"REPORTING THROUGH 23:59 UTC",15,"bold",SOFT,anchor="rt")
 
 
 def make_page(gaps=None):
